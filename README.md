@@ -61,7 +61,7 @@ conda activate language-learning
 ### 2. Create Environment Configuration
 ```powershell
 # Copy the template file to create your .env file
-Copy-Item .env.template .env
+cp .env.template .env
 
 # Edit .env file and replace 'your_github_token_here' with your actual GitHub token
 # Get your GitHub token from: https://github.com/settings/tokens
