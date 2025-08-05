@@ -213,6 +213,319 @@
 
             </script>
             
+        <!--=============== CHAT WIDGET ===============-->
+        <div id="chatWidget" class="chat-widget">
+            <div id="chatButton" class="chat-button">
+                <i class="fas fa-comments"></i>
+            </div>
+            <div id="chatWindow" class="chat-window">
+                <div class="chat-header">
+                    <span>LaLe Bot Assistant</span>
+                    <div class="chat-header-buttons">
+                        <button id="clearButton" class="clear-button" title="Clear Conversation">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                        <button id="configButton" class="config-button" title="Configuration">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                        <button id="closeChat" class="close-chat">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="chatMessages" class="chat-messages">
+                    <div class="message bot-message">
+                        <div class="message-content">
+                            <p>Hello! I'm LaLe Bot. How can I help you with your language learning today?</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-container">
+                    <input type="text" id="chatInput" placeholder="Type your message..." maxlength="500">
+                    <button id="sendMessage" class="send-button">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!--=============== CONFIGURATION MODAL ===============-->
+        <div id="configModal" class="config-modal">
+            <div class="config-modal-content">
+                <div class="config-header">
+                    <h3 style="color: white;">Language Learning Configuration</h3>
+                    <button id="closeConfig" class="close-config">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="config-body">
+                    <div class="config-group">
+                        <label for="languageSelect">Language you want to learn:</label>
+                        <select id="languageSelect" class="config-select">
+                            <option value="English">English</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Italian">Italian</option>
+                            <option value="Arabic">Arabic</option>
+                            <option value="Spanish">Spanish</option>
+                            <option value="Chinese">Chinese</option>
+                        </select>
+                    </div>
+                    <div class="config-group">
+                        <label for="nativeLanguageSelect">Native Language:</label>
+                        <select id="nativeLanguageSelect" class="config-select">
+                            <option value="English">English</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Italian">Italian</option>
+                            <option value="Arabic">Arabic</option>
+                            <option value="Spanish">Spanish</option>
+                            <option value="Chinese">Chinese</option>
+                        </select>
+                    </div>
+                    <div class="config-group">
+                        <label for="levelSelect">Your current level:</label>
+                        <select id="levelSelect" class="config-select">
+                            <option value="basic">Basic</option>
+                            <option value="intermediate">Intermediate</option>
+                            <option value="fluent">Fluent</option>
+                        </select>
+                    </div>
+                    <div class="config-actions">
+                        <button id="saveConfig" class="save-config-btn">Save Configuration</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // Chat Widget Functionality
+            const chatButton = document.getElementById('chatButton');
+            const chatWindow = document.getElementById('chatWindow');
+            const closeChat = document.getElementById('closeChat');
+            const chatInput = document.getElementById('chatInput');
+            const sendMessage = document.getElementById('sendMessage');
+            const chatMessages = document.getElementById('chatMessages');
+            
+            // Configuration elements
+            const configButton = document.getElementById('configButton');
+            const clearButton = document.getElementById('clearButton');
+            const configModal = document.getElementById('configModal');
+            const closeConfig = document.getElementById('closeConfig');
+            const saveConfig = document.getElementById('saveConfig');
+            const languageSelect = document.getElementById('languageSelect');
+            const nativeLanguageSelect = document.getElementById('nativeLanguageSelect');
+            const levelSelect = document.getElementById('levelSelect');
+            
+            // Configuration state
+            let currentLanguage = localStorage.getItem('lalebot_language') || 'English';
+            let currentNativeLanguage = localStorage.getItem('lalebot_native_language') || 'English';
+            let currentLevel = localStorage.getItem('lalebot_level') || 'basic';
+            
+            // Conversation history
+            let conversationHistory = [];
+            const MAX_HISTORY_LENGTH = 20; // Keep last 20 messages for context
+            
+            // Initialize configuration
+            languageSelect.value = currentLanguage;
+            nativeLanguageSelect.value = currentNativeLanguage;
+            levelSelect.value = currentLevel;
+
+            // Toggle chat window
+            chatButton.addEventListener('click', () => {
+                if (chatWindow.style.display === 'none' || chatWindow.style.display === '') {
+                    chatWindow.style.display = 'flex';
+                    chatInput.focus();
+                } else {
+                    chatWindow.style.display = 'none';
+                }
+            });
+
+            // Close chat window
+            closeChat.addEventListener('click', () => {
+                chatWindow.style.display = 'none';
+            });
+
+            // Configuration modal handlers
+            configButton.addEventListener('click', () => {
+                configModal.style.display = 'flex';
+            });
+
+            // Clear conversation handler
+            clearButton.addEventListener('click', () => {
+                if (confirm('Are you sure you want to clear the conversation history? This action cannot be undone.')) {
+                    // Clear conversation history
+                    conversationHistory = [];
+                    
+                    // Clear chat messages (keep only the initial bot message)
+                    const initialMessage = chatMessages.children[0]; // Save the welcome message
+                    chatMessages.innerHTML = '';
+                    chatMessages.appendChild(initialMessage);
+                    
+                    // Add confirmation message
+                    addMessageToChat('Conversation history has been cleared. How can I help you today?', 'bot');
+                }
+            });
+
+            closeConfig.addEventListener('click', () => {
+                configModal.style.display = 'none';
+            });
+
+            // Close modal when clicking outside
+            configModal.addEventListener('click', (e) => {
+                if (e.target === configModal) {
+                    configModal.style.display = 'none';
+                }
+            });
+
+            // Save configuration
+            saveConfig.addEventListener('click', () => {
+                currentLanguage = languageSelect.value;
+                currentNativeLanguage = nativeLanguageSelect.value;
+                currentLevel = levelSelect.value;
+                
+                // Save to localStorage
+                localStorage.setItem('lalebot_language', currentLanguage);
+                localStorage.setItem('lalebot_native_language', currentNativeLanguage);
+                localStorage.setItem('lalebot_level', currentLevel);
+                
+                // Clear conversation history when configuration changes
+                conversationHistory = [];
+                
+                // Close modal
+                configModal.style.display = 'none';
+                
+                // Show confirmation message
+                addMessageToChat(`Configuration updated! I'm now set to help you learn ${currentLanguage} at ${currentLevel} level. Our conversation history has been cleared for a fresh start.`, 'bot');
+            });
+
+            // Send message function
+            function sendChatMessage() {
+                const message = chatInput.value.trim();
+                if (message === '') return;
+
+                // Add user message to conversation history
+                conversationHistory.push({
+                    role: 'user',
+                    content: message
+                });
+
+                // Add user message to chat
+                addMessageToChat(message, 'user');
+                chatInput.value = '';
+
+                // Show typing indicator
+                showTypingIndicator();
+
+                // Trim conversation history if it gets too long
+                if (conversationHistory.length > MAX_HISTORY_LENGTH) {
+                    conversationHistory = conversationHistory.slice(-MAX_HISTORY_LENGTH);
+                }
+
+                // Send message with conversation history to server
+                fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        message: message,
+                        language: currentLanguage,
+                        level: currentLevel,
+                        native_language: currentNativeLanguage,
+                        conversation_history: conversationHistory
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    hideTypingIndicator();
+                    
+                    // Add bot response to conversation history
+                    conversationHistory.push({
+                        role: 'assistant',
+                        content: data.response
+                    });
+                    
+                    addMessageToChat(data.response, 'bot');
+                })
+                .catch(error => {
+                    hideTypingIndicator();
+                    addMessageToChat('Sorry, I encountered an error. Please try again.', 'bot');
+                    console.error('Error:', error);
+                });
+            }
+
+            // Add message to chat
+            function addMessageToChat(message, sender) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${sender}-message`;
+                
+                // Render markdown for bot messages, plain text for user messages
+                let content;
+                if (sender === 'bot') {
+                    // Parse markdown and render as HTML
+                    content = marked.parse(message);
+                } else {
+                    // Keep user messages as plain text
+                    content = `<p>${escapeHtml(message)}</p>`;
+                }
+                
+                messageDiv.innerHTML = `
+                    <div class="message-content">
+                        ${content}
+                    </div>
+                `;
+                chatMessages.appendChild(messageDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            // Helper function to escape HTML characters in user input
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // Show typing indicator
+            function showTypingIndicator() {
+                const typingDiv = document.createElement('div');
+                typingDiv.id = 'typingIndicator';
+                typingDiv.className = 'message bot-message typing';
+                typingDiv.innerHTML = `
+                    <div class="message-content">
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                `;
+                chatMessages.appendChild(typingDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+
+            // Hide typing indicator
+            function hideTypingIndicator() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+
+            // Send message on button click
+            sendMessage.addEventListener('click', sendChatMessage);
+
+            // Send message on Enter key press
+            chatInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    sendChatMessage();
+                }
+            });
+        </script>
+            
+        <!--=============== MARKED.JS FOR MARKDOWN RENDERING ===============-->
+        <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+        
         <!--=============== SCROLLREVEAL ===============-->
         <script src="./static/js/scrollreveal.min.js"></script>
 
